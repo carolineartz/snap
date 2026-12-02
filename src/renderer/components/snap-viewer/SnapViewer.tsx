@@ -1,5 +1,6 @@
 import type Konva from 'konva';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MenuActionPayload } from '../../../preload';
 import type {
   Annotation,
   TextAnnotation,
@@ -232,10 +233,14 @@ export function SnapViewer() {
     ann.clearAll();
   }, [ann]);
 
-  // Listen for actions from the context menu popup window
-  // biome-ignore lint/correctness/useExhaustiveDependencies: register listener once on mount; handlers captured by closure
+  // Actions from the context menu popup window. The IPC listener is
+  // registered once (onMenuAction has no unsubscribe) and dispatches through
+  // this ref, which every render points at handlers with current state.
+  const handleMenuAction = useRef<(payload: MenuActionPayload) => void>(
+    () => {},
+  );
   useEffect(() => {
-    window.snap.viewer.onMenuAction((payload) => {
+    handleMenuAction.current = (payload) => {
       switch (payload.type) {
         case 'setTool':
           ann.setTool(payload.value as typeof ann.activeTool);
@@ -265,7 +270,12 @@ export function SnapViewer() {
           handleRevert();
           break;
       }
-    });
+    };
+  });
+  useEffect(() => {
+    window.snap.viewer.onMenuAction((payload) =>
+      handleMenuAction.current(payload),
+    );
   }, []);
 
   // Keyboard shortcuts

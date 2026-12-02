@@ -1,17 +1,70 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { forwardRef, useImperativeHandle } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MenuActionPayload } from '../../../preload';
 import { SnapViewer } from './SnapViewer';
 
-const TEST_FILE_PATH = '/test/image.png';
+vi.mock('./AnnotationLayer', () => ({
+  AnnotationLayer: forwardRef((_props, ref) => {
+    useImperativeHandle(ref, () => ({
+      batchDraw: () => {},
+      toCanvas: () => document.createElement('canvas'),
+    }));
+    return null;
+  }),
+}));
 
-function setFilePath(path: string | null) {
-  const search = path ? `?filePath=${encodeURIComponent(path)}` : '';
+const TEST_FILE_PATH = '/test/image.png';
+const COMPOSITE_DATA_URL = 'data:image/png;base64,composite';
+
+function setFilePath(path: string | null, snapId?: string) {
+  const query = new URLSearchParams();
+  if (path) query.set('filePath', path);
+  if (snapId) query.set('snapId', snapId);
+  const search = query.size ? `?${query}` : '';
   Object.defineProperty(window, 'location', {
     value: { ...window.location, search },
     writable: true,
     configurable: true,
   });
+}
+
+/** Give the viewer a sized container, a decoded image and a 2D canvas so it can flatten annotations. */
+function stubCompositing() {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private cb: ResizeObserverCallback) {}
+      observe() {
+        this.cb(
+          [
+            { contentRect: { width: 200, height: 100 } },
+          ] as unknown as ResizeObserverEntry[],
+          this as unknown as ResizeObserver,
+        );
+      }
+      disconnect() {}
+    },
+  );
+  vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(
+    400,
+  );
+  vi.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(
+    200,
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    drawImage: () => {},
+  } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(
+    COMPOSITE_DATA_URL,
+  );
 }
 
 describe('SnapViewer', () => {
@@ -46,6 +99,68 @@ describe('SnapViewer', () => {
     fireEvent.keyDown(window, { key: 'c', metaKey: true });
 
     expect(window.snap.viewer.copy).toHaveBeenCalledWith(TEST_FILE_PATH);
+  });
+
+  describe('with saved annotations', () => {
+    beforeEach(() => {
+      setFilePath(TEST_FILE_PATH, 'snap-1');
+      stubCompositing();
+      vi.mocked(window.snap.viewer.getAnnotations).mockResolvedValue(
+        JSON.stringify([
+          {
+            id: 'a1',
+            tool: 'rect',
+            color: '#ff0000',
+            strokeWidth: 2,
+            x: 10,
+            y: 10,
+            width: 50,
+            height: 30,
+          },
+        ]),
+      );
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    async function renderWithAnnotationsLoaded() {
+      render(<SnapViewer />);
+      const img = await screen.findByAltText('Screenshot');
+      fireEvent.load(img);
+      await waitFor(() =>
+        expect(window.snap.viewer.saveComposite).toHaveBeenCalledWith(
+          'snap-1',
+          COMPOSITE_DATA_URL,
+        ),
+      );
+    }
+
+    it('copies the annotated image from the context menu', async () => {
+      await renderWithAnnotationsLoaded();
+      const onMenuAction = vi.mocked(window.snap.viewer.onMenuAction).mock
+        .calls[0][0];
+
+      act(() => onMenuAction({ type: 'copy' } satisfies MenuActionPayload));
+
+      expect(window.snap.viewer.copyComposite).toHaveBeenCalledWith(
+        COMPOSITE_DATA_URL,
+      );
+      expect(window.snap.viewer.copy).not.toHaveBeenCalled();
+    });
+
+    it('copies the annotated image on Cmd+C', async () => {
+      await renderWithAnnotationsLoaded();
+
+      fireEvent.keyDown(window, { key: 'c', metaKey: true });
+
+      expect(window.snap.viewer.copyComposite).toHaveBeenCalledWith(
+        COMPOSITE_DATA_URL,
+      );
+      expect(window.snap.viewer.copy).not.toHaveBeenCalled();
+    });
   });
 
   it('does not copy without meta key', async () => {

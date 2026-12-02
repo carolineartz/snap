@@ -18,7 +18,7 @@ interface MenuOpenParams {
   hasAnnotations: boolean;
 }
 
-interface MenuActionPayload {
+export interface MenuActionPayload {
   type:
     | 'setTool'
     | 'setColor'
