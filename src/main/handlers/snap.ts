@@ -1,8 +1,10 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { BrowserWindow, clipboard, ipcMain, nativeImage } from 'electron';
 import log from 'electron-log';
 import { EVENTS } from '../../shared/events';
-import { copyImageFileToClipboard } from '../clipboard';
+import { getSnapsDir } from '../capture';
+import { copySnapFileToClipboard } from '../clipboard';
 import { closeSnapWindow } from '../snap-window';
 
 export function registerSnapHandlers(): void {
@@ -36,7 +38,7 @@ export function registerSnapHandlers(): void {
   });
 
   ipcMain.on(EVENTS.SNAP_COPY, (_event, filePath: string) => {
-    copyImageFileToClipboard(filePath);
+    copySnapFileToClipboard(filePath);
   });
 
   ipcMain.on(EVENTS.SNAP_COPY_COMPOSITE, (_event, dataUrl: string) => {
@@ -51,5 +53,16 @@ export function registerSnapHandlers(): void {
   ipcMain.handle(EVENTS.SNAP_READ_IMAGE, (_event, filePath: string) => {
     const buffer = fs.readFileSync(filePath);
     return `data:image/png;base64,${buffer.toString('base64')}`;
+  });
+
+  // Recordings go to the renderer as raw bytes for a Blob URL: a <video>
+  // can seek and loop a Blob, and a multi-MB file skips base64 inflation.
+  // Only files Snap stores are served.
+  ipcMain.handle(EVENTS.SNAP_READ_MEDIA, (_event, filePath: unknown) => {
+    if (typeof filePath !== 'string') return null;
+    const resolved = path.resolve(filePath);
+    if (!resolved.startsWith(getSnapsDir() + path.sep)) return null;
+    if (!fs.existsSync(resolved)) return null;
+    return fs.readFileSync(resolved);
   });
 }

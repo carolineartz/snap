@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SnapItem } from '../../types';
+import { RecordingBadge } from '../ui/RecordingBadge';
 
 interface SnapGridItemProps {
   snap: SnapItem;
@@ -79,6 +80,12 @@ export function SnapGridItem({
           <div className="h-full w-full bg-neutral-200" />
         )}
       </div>
+
+      <RecordingBadge
+        kind={snap.kind}
+        duration={snap.duration}
+        className="absolute top-1 left-1"
+      />
 
       {/* Green dot for open snaps */}
       {snap.isOpen === 1 && (

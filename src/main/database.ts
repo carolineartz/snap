@@ -2,6 +2,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { app } from 'electron';
 import log from 'electron-log';
+import type { SnapKind } from '../shared/recording';
 import {
   assignAutoTagColor,
   type HexColor,
@@ -35,6 +36,11 @@ export interface SnapRecord {
   visualEmbedding: Buffer | null;
   lastOpenedAt: string | null;
   lastModifiedAt: string | null;
+  kind: SnapKind;
+  /** Recordings only: length in seconds. */
+  duration: number | null;
+  /** Recordings only: bytes of the encoded file. */
+  fileSize: number | null;
 }
 
 export function initDatabase(): void {
@@ -65,7 +71,10 @@ export function initDatabase(): void {
       classificationLabels TEXT DEFAULT NULL,
       visualEmbedding BLOB DEFAULT NULL,
       lastOpenedAt TEXT DEFAULT NULL,
-      lastModifiedAt TEXT DEFAULT NULL
+      lastModifiedAt TEXT DEFAULT NULL,
+      kind       TEXT NOT NULL DEFAULT 'image',
+      duration   REAL DEFAULT NULL,
+      fileSize   INTEGER DEFAULT NULL
     )
   `);
 
@@ -115,6 +124,21 @@ export function initDatabase(): void {
   if (!snapColumnNames.has('lastModifiedAt')) {
     db.exec('ALTER TABLE snaps ADD COLUMN lastModifiedAt TEXT DEFAULT NULL');
     log.info('Migrated: added lastModifiedAt column');
+  }
+
+  if (!snapColumnNames.has('kind')) {
+    db.exec("ALTER TABLE snaps ADD COLUMN kind TEXT NOT NULL DEFAULT 'image'");
+    log.info('Migrated: added kind column');
+  }
+
+  if (!snapColumnNames.has('duration')) {
+    db.exec('ALTER TABLE snaps ADD COLUMN duration REAL DEFAULT NULL');
+    log.info('Migrated: added duration column');
+  }
+
+  if (!snapColumnNames.has('fileSize')) {
+    db.exec('ALTER TABLE snaps ADD COLUMN fileSize INTEGER DEFAULT NULL');
+    log.info('Migrated: added fileSize column');
   }
 
   db.exec(`
@@ -174,7 +198,10 @@ export function insertSnap(snap: SnapRecord): void {
       thumbnailUpdatedAt,
       ocrText,
       classificationLabels,
-      visualEmbedding
+      visualEmbedding,
+      kind,
+      duration,
+      fileSize
     )
     VALUES (
       @id,
@@ -194,7 +221,10 @@ export function insertSnap(snap: SnapRecord): void {
       @thumbnailUpdatedAt,
       @ocrText,
       @classificationLabels,
-      @visualEmbedding
+      @visualEmbedding,
+      @kind,
+      @duration,
+      @fileSize
     )
   `);
 
@@ -264,9 +294,10 @@ export function deleteSnap(id: string): void {
 export function getSnapsMissingVision(): SnapRecord[] {
   const statement = db.prepare(
     `SELECT * FROM snaps
-     WHERE ocrText IS NULL
-        OR classificationLabels IS NULL
-        OR visualEmbedding IS NULL
+     WHERE kind = 'image'
+       AND (ocrText IS NULL
+            OR classificationLabels IS NULL
+            OR visualEmbedding IS NULL)
      ORDER BY createdAt DESC`,
   );
   return statement.all() as SnapRecord[];
@@ -297,7 +328,10 @@ export function duplicateSnap(
       thumbnailUpdatedAt,
       ocrText,
       classificationLabels,
-      visualEmbedding
+      visualEmbedding,
+      kind,
+      duration,
+      fileSize
     )
     SELECT
       @newId,
@@ -317,7 +351,10 @@ export function duplicateSnap(
       thumbnailUpdatedAt,
       ocrText,
       classificationLabels,
-      visualEmbedding
+      visualEmbedding,
+      kind,
+      duration,
+      fileSize
     FROM snaps
     WHERE id = @originalId
   `);

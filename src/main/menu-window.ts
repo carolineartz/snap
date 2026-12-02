@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { BrowserWindow } from 'electron';
 import log from 'electron-log';
+import type { SnapKind } from '../shared/recording';
 
 const isDev = !!process.env.ELECTRON_RENDERER_URL;
 
@@ -20,6 +21,7 @@ export interface MenuOpenParams {
   activeStrokeWidth: number;
   hasShadow: boolean;
   hasAnnotations: boolean;
+  kind: SnapKind;
 }
 
 export function getParentSnapWindowId(): number | null {
@@ -58,6 +60,7 @@ export function openMenuWindow(params: MenuOpenParams): BrowserWindow {
     stroke: String(params.activeStrokeWidth),
     hasShadow: params.hasShadow ? '1' : '0',
     hasAnnotations: params.hasAnnotations ? '1' : '0',
+    kind: params.kind,
   });
 
   if (isDev && process.env.ELECTRON_RENDERER_URL) {

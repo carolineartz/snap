@@ -4,6 +4,7 @@ import {
   DEFAULT_COLORS,
   DEFAULT_STROKE_WIDTHS,
 } from '../../../shared/annotation-types';
+import type { SnapKind } from '../../../shared/recording';
 import {
   ArrowIcon,
   CheckIcon,
@@ -26,6 +27,8 @@ interface ContextMenuProps {
   activeStrokeWidth: number;
   hasShadow: boolean;
   hasAnnotations: boolean;
+  /** Recordings can't be annotated; they get a shorter menu. */
+  kind?: SnapKind;
   onSetTool: (tool: AnnotationTool) => void;
   onSetColor: (color: string) => void;
   onSetStroke: (width: number) => void;
@@ -35,6 +38,7 @@ interface ContextMenuProps {
   onDelete: () => void;
   onDuplicate: () => void;
   onRevert: () => void;
+  onMakeGif?: () => void;
   onDismiss: () => void;
 }
 
@@ -201,6 +205,7 @@ export function ContextMenu({
   activeStrokeWidth,
   hasShadow,
   hasAnnotations,
+  kind = 'image',
   onSetTool,
   onSetColor,
   onSetStroke,
@@ -210,12 +215,14 @@ export function ContextMenu({
   onDelete,
   onDuplicate,
   onRevert,
+  onMakeGif,
   onDismiss,
 }: ContextMenuProps) {
   const handleAction = (action: () => void) => {
     action();
     onDismiss();
   };
+  const isImage = kind === 'image';
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: context menu overlay
@@ -236,51 +243,55 @@ export function ContextMenu({
         onClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.stopPropagation()}
       >
-        {/* Tools row */}
-        <div className="flex items-center gap-1 px-2 py-1.5">
-          {TOOLS.map(({ tool, Icon, label }) => (
-            <ToolButton
-              key={tool}
-              Icon={Icon}
-              label={label}
-              isActive={activeTool === tool}
-              onClick={() => {
-                onSetTool(tool);
-                onDismiss();
-              }}
-            />
-          ))}
-        </div>
+        {isImage && (
+          <>
+            {/* Tools row */}
+            <div className="flex items-center gap-1 px-2 py-1.5">
+              {TOOLS.map(({ tool, Icon, label }) => (
+                <ToolButton
+                  key={tool}
+                  Icon={Icon}
+                  label={label}
+                  isActive={activeTool === tool}
+                  onClick={() => {
+                    onSetTool(tool);
+                    onDismiss();
+                  }}
+                />
+              ))}
+            </div>
 
-        <div className="mx-2 border-t border-neutral-200" />
+            <div className="mx-2 border-t border-neutral-200" />
 
-        {/* Colors row */}
-        <div className="flex items-center gap-1.5 px-3 py-2">
-          {DEFAULT_COLORS.map((color) => (
-            <ColorSwatch
-              key={color}
-              color={color}
-              isActive={activeColor === color}
-              onClick={() => onSetColor(color)}
-            />
-          ))}
-        </div>
+            {/* Colors row */}
+            <div className="flex items-center gap-1.5 px-3 py-2">
+              {DEFAULT_COLORS.map((color) => (
+                <ColorSwatch
+                  key={color}
+                  color={color}
+                  isActive={activeColor === color}
+                  onClick={() => onSetColor(color)}
+                />
+              ))}
+            </div>
 
-        <div className="mx-2 border-t border-neutral-200" />
+            <div className="mx-2 border-t border-neutral-200" />
 
-        {/* Stroke widths row */}
-        <div className="flex items-center gap-1 px-2 py-1.5">
-          {DEFAULT_STROKE_WIDTHS.map((width) => (
-            <StrokeButton
-              key={width}
-              width={width}
-              isActive={activeStrokeWidth === width}
-              onClick={() => onSetStroke(width)}
-            />
-          ))}
-        </div>
+            {/* Stroke widths row */}
+            <div className="flex items-center gap-1 px-2 py-1.5">
+              {DEFAULT_STROKE_WIDTHS.map((width) => (
+                <StrokeButton
+                  key={width}
+                  width={width}
+                  isActive={activeStrokeWidth === width}
+                  onClick={() => onSetStroke(width)}
+                />
+              ))}
+            </div>
 
-        <div className="mx-2 border-t border-neutral-200" />
+            <div className="mx-2 border-t border-neutral-200" />
+          </>
+        )}
 
         {/* Menu items */}
         <div className="py-1">
@@ -288,11 +299,19 @@ export function ContextMenu({
             label="Duplicate Snap"
             onClick={() => handleAction(onDuplicate)}
           />
-          <MenuItem
-            label="Revert to Original"
-            disabled={!hasAnnotations}
-            onClick={() => handleAction(onRevert)}
-          />
+          {isImage && (
+            <MenuItem
+              label="Revert to Original"
+              disabled={!hasAnnotations}
+              onClick={() => handleAction(onRevert)}
+            />
+          )}
+          {kind === 'video' && onMakeGif && (
+            <MenuItem
+              label="Make GIF"
+              onClick={() => handleAction(onMakeGif)}
+            />
+          )}
         </div>
 
         <div className="mx-2 border-t border-neutral-200" />
@@ -309,7 +328,7 @@ export function ContextMenu({
 
         <div className="py-1">
           <MenuItem
-            label="Copy Image"
+            label={isImage ? 'Copy Image' : 'Copy File'}
             shortcut="⌘C"
             Icon={CopyIcon}
             onClick={() => handleAction(onCopy)}

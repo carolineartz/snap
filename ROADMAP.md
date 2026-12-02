@@ -37,7 +37,7 @@ Beyond tags — a way to group snaps into named folders in the sidebar. Drag sna
 
 ## Settings interface
 
-Shipped as a standard macOS Settings window (tray gear → Settings…), backed by `userData/settings.json`. Has: rebindable shortcuts (capture, timed capture, open library) and copy-on-capture.
+Shipped as a standard macOS Settings window (tray gear → Settings…), backed by `userData/settings.json`. Has: rebindable shortcuts (capture, timed capture, record video, record GIF, open library), copy-on-capture, and show clicks in recordings.
 
 ### Ideas for more settings
 - **Default Pixel Perfect mode** — snaps open with shadow off by default
@@ -63,6 +63,7 @@ For posterity / so future-me knows what's already in the app.
 - Settings window — rebindable global shortcuts + copy-on-capture, stored in `userData/settings.json`
 - Drag snaps out of the tray or library into other apps as PNG files (library drags the whole selection)
 - Tray popup: no notch, native window shadow around the whole panel (footer included), compact footer
+- Screen recording to MP4 or GIF (`⌥⇧⌘5` / `⌥⇧⌘6`, or the tray's record menu): drag out an area, click the tray icon to stop; encoded with ffmpeg to fit GitHub's 10 MB attachment limit; plays in a floating window with a drag-out size pill; "Make GIF" turns a video into a GIF
 
 ## Explicitly out of scope
 

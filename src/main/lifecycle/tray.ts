@@ -4,6 +4,7 @@ import {
   BrowserWindow,
   Menu,
   type MenuItemConstructorOptions,
+  Notification,
   screen,
   Tray,
 } from 'electron';
@@ -14,6 +15,7 @@ import {
   WINDOW_CONFIG,
 } from '../../shared/constants';
 import { EVENTS } from '../../shared/events';
+import { formatDuration } from '../../shared/recording';
 import { notifyBrowserUpdated, openBrowserWindow } from '../browser-window';
 import {
   configureCaptureFlow,
@@ -23,6 +25,12 @@ import {
 import { createTrayIcon } from '../config';
 import { registerAllHandlers } from '../handlers';
 import { getMenuWindow } from '../menu-window';
+import {
+  configureRecordFlow,
+  getRecordingState,
+  stopRecording,
+  toggleRecording,
+} from '../record-flow';
 import { getSettings } from '../settings';
 import { openSettingsWindow } from '../settings-window';
 import { getSnapWindows, setOnSnapWindowClosed } from '../snap-window';
@@ -48,7 +56,33 @@ function buildContextMenu(): Menu {
   ): Partial<MenuItemConstructorOptions> =>
     value ? { accelerator: value } : {};
 
+  const recordItems: MenuItemConstructorOptions[] =
+    getRecordingState().phase === 'recording'
+      ? [{ label: 'Stop Recording', click: () => stopRecording() }]
+      : [
+          {
+            label: 'Record Video',
+            ...accelerator(shortcuts.recordVideo),
+            click: () => {
+              toggleRecording('video').catch((err) =>
+                log.error(`Recording failed: ${err}`),
+              );
+            },
+          },
+          {
+            label: 'Record GIF',
+            ...accelerator(shortcuts.recordGif),
+            click: () => {
+              toggleRecording('gif').catch((err) =>
+                log.error(`Recording failed: ${err}`),
+              );
+            },
+          },
+        ];
+
   return Menu.buildFromTemplate([
+    ...recordItems,
+    { type: 'separator' },
     {
       label: 'Capture',
       ...accelerator(shortcuts.capture),
@@ -136,7 +170,11 @@ export function createTrayApp(): void {
     }
   }
 
-  tray.on('click', toggleWindow);
+  // While recording, the tray icon is the stop button (like QuickTime's).
+  tray.on('click', () => {
+    if (stopRecording()) return;
+    toggleWindow();
+  });
   tray.on('right-click', () => {
     if (win.isVisible()) win.hide();
     tray.popUpContextMenu(buildContextMenu());
@@ -168,6 +206,34 @@ export function createTrayApp(): void {
     },
     onDelayedCaptureStart: () => {
       if (win.isVisible()) win.hide();
+    },
+  });
+
+  // A recording shows a red dot and the elapsed time beside the tray icon
+  // (tray titles take ANSI colors), then "Saving…" while it encodes.
+  configureRecordFlow({
+    notifyTrayUpdated: () => notifyTrayUpdated(),
+    onStateChange: (state) => {
+      if (state.phase === 'processing') {
+        tray.setTitle('Saving…');
+      } else if (state.phase !== 'recording') {
+        tray.setTitle('');
+      }
+      if (!win.isDestroyed()) {
+        win.webContents.send(EVENTS.RECORD_STATE, state);
+      }
+    },
+    onElapsed: (seconds) => {
+      tray.setTitle(`\u001b[31m●\u001b[0m ${formatDuration(seconds)}`, {
+        fontType: 'monospacedDigit',
+      });
+    },
+    onSelectionStart: () => {
+      if (win.isVisible()) win.hide();
+    },
+    notify: (title, body) => {
+      log.warn(`${title}: ${body}`);
+      if (Notification.isSupported()) new Notification({ title, body }).show();
     },
   });
 

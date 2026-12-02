@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatAccelerator } from '../shared/settings';
 import { CaptureIcon, LibraryIcon } from './components/icons';
+import { RecordingStatus, RecordMenuButton } from './components/tray/Recording';
 import { SettingsMenu } from './components/tray/SettingsMenu';
 import { SnapGrid } from './components/tray/SnapGrid';
 import {
@@ -8,6 +9,7 @@ import {
   TimedCaptureButton,
 } from './components/tray/TimedCapture';
 import { TrayIconButton } from './components/tray/TrayIconButton';
+import { useRecordingState } from './hooks/useRecordingState';
 import { useSettings } from './hooks/useSettings';
 import type { SnapItem } from './types';
 
@@ -18,6 +20,9 @@ export function App() {
   const { shortcuts } = useSettings();
   const captureLabel = formatAccelerator(shortcuts.capture);
   const timedCaptureLabel = formatAccelerator(shortcuts.timedCapture);
+  const recordVideoLabel = formatAccelerator(shortcuts.recordVideo);
+  const recordGifLabel = formatAccelerator(shortcuts.recordGif);
+  const recording = useRecordingState();
 
   const loadSnaps = useCallback(async () => {
     const data = (await window.snap.library.getSnaps()) as SnapItem[];
@@ -112,10 +117,15 @@ export function App() {
           className="pointer-events-none absolute inset-x-0 -top-3 bottom-0 bg-gradient-to-t from-white/90 via-white/60 to-transparent backdrop-blur-xl backdrop-saturate-150 [mask-image:linear-gradient(to_top,black_55%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_top,black_55%,transparent_100%)]"
         />
         <div className="relative flex min-w-0 items-center">
-          {countdown !== null && (
+          {countdown !== null ? (
             <CaptureCountdown
               secondsLeft={countdown}
               onCancel={handleCancelCapture}
+            />
+          ) : (
+            <RecordingStatus
+              state={recording}
+              onStop={() => window.snap.recording.stop()}
             />
           )}
         </div>
@@ -129,6 +139,11 @@ export function App() {
           <TimedCaptureButton
             onStart={handleStartCapture}
             shortcutLabel={timedCaptureLabel}
+          />
+          <RecordMenuButton
+            onStart={(kind) => window.snap.recording.start(kind)}
+            videoShortcutLabel={recordVideoLabel}
+            gifShortcutLabel={recordGifLabel}
           />
           <SettingsMenu
             onOpenSettings={handleOpenSettings}

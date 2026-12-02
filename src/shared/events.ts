@@ -15,6 +15,16 @@ export const EVENTS = {
   CAPTURE_CANCEL: 'snap:capture-cancel',
   CAPTURE_COUNTDOWN: 'snap:capture-countdown',
 
+  // Recording — renderer → main (start/stop/state/make GIF), main → renderer (state)
+  RECORD_START: 'snap:record-start',
+  RECORD_STOP: 'snap:record-stop',
+  RECORD_GET_STATE: 'snap:record-get-state',
+  RECORD_STATE: 'snap:record-state',
+  RECORD_MAKE_GIF: 'snap:record-make-gif',
+
+  // Region overlay — overlay → main (the dragged area, or null to cancel)
+  REGION_SELECT: 'snap:region-select',
+
   // Snap window
   SNAP_CLOSE: 'snap:snap-close',
   SNAP_MOVE: 'snap:snap-move',
@@ -23,6 +33,7 @@ export const EVENTS = {
   SNAP_COPY_COMPOSITE: 'snap:snap-copy-composite',
   SNAP_TOGGLE_SHADOW: 'snap:snap-toggle-shadow',
   SNAP_READ_IMAGE: 'snap:snap-read-image',
+  SNAP_READ_MEDIA: 'snap:snap-read-media',
 
   // Annotations — renderer → main
   SNAP_SAVE_ANNOTATIONS: 'snap:snap-save-annotations',

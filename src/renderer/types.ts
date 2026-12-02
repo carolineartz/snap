@@ -1,3 +1,5 @@
+import type { SnapKind } from '../shared/recording';
+
 export interface SnapItem {
   id: string;
   name: string | null;
@@ -14,4 +16,9 @@ export interface SnapItem {
   classificationLabels: string | null;
   lastOpenedAt: string | null;
   lastModifiedAt: string | null;
+  kind: SnapKind;
+  /** Recordings only: seconds. */
+  duration: number | null;
+  /** Recordings only: bytes of the encoded file. */
+  fileSize: number | null;
 }

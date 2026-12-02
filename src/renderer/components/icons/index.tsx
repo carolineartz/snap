@@ -254,3 +254,32 @@ export const GridIcon = ({ small }: { small?: boolean }) => (
     )}
   </svg>
 );
+
+// Ring around a dot — screen recording. Same stroke weight as the other
+// tray footer icons; the dot is filled so it reads as "record".
+export const RecordIcon = ({ size = 18 }: { size?: number } = {}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2.4}
+    style={{
+      width: `${size}px`,
+      height: `${size}px`,
+      display: 'block',
+      flexShrink: 0,
+    }}
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const PlayIcon = ({ size = 8 }: { size?: number } = {}) => (
+  <svg {...filledProps(size, '0 0 8 8')}>
+    <path d="M1.5 0.8v6.4a.5.5 0 0 0 .76.43l5.2-3.2a.5.5 0 0 0 0-.86L2.26.37a.5.5 0 0 0-.76.43z" />
+  </svg>
+);

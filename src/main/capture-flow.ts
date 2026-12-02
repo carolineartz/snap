@@ -138,6 +138,9 @@ async function performCapture(): Promise<CaptureResult | null> {
       visualEmbedding: null,
       lastOpenedAt: null,
       lastModifiedAt: null,
+      kind: 'image',
+      duration: null,
+      fileSize: null,
     });
 
     createSnapWindow(result);

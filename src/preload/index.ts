@@ -2,6 +2,12 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { AnnotationTool } from '../shared/annotation-types';
 import { EVENTS } from '../shared/events';
 import type {
+  RecordingKind,
+  RecordingState,
+  RegionRect,
+  SnapKind,
+} from '../shared/recording';
+import type {
   Settings,
   SettingsPatch,
   SettingsUpdateResult,
@@ -16,6 +22,8 @@ interface MenuOpenParams {
   activeStrokeWidth: number;
   hasShadow: boolean;
   hasAnnotations: boolean;
+  /** Recordings get a menu without the annotation tools. */
+  kind?: SnapKind;
 }
 
 export interface MenuActionPayload {
@@ -28,7 +36,8 @@ export interface MenuActionPayload {
     | 'close'
     | 'delete'
     | 'duplicate'
-    | 'revert';
+    | 'revert'
+    | 'makeGif';
   value?: unknown;
 }
 
@@ -50,6 +59,30 @@ const snapAPI = {
       );
     },
   },
+  recording: {
+    /** Pick an area and record it; while recording, stops instead. */
+    start: (kind: RecordingKind) => ipcRenderer.send(EVENTS.RECORD_START, kind),
+    stop: () => ipcRenderer.send(EVENTS.RECORD_STOP),
+    getState: () =>
+      ipcRenderer.invoke(EVENTS.RECORD_GET_STATE) as Promise<RecordingState>,
+    /** Returns an unsubscribe function. */
+    onState: (callback: (state: RecordingState) => void) => {
+      const listener = (_e: Electron.IpcRendererEvent, state: RecordingState) =>
+        callback(state);
+      ipcRenderer.on(EVENTS.RECORD_STATE, listener);
+      return () => {
+        ipcRenderer.removeListener(EVENTS.RECORD_STATE, listener);
+      };
+    },
+    /** Encode a GIF from a video snap; it opens as a new snap. */
+    makeGif: (snapId: string) =>
+      ipcRenderer.invoke(EVENTS.RECORD_MAKE_GIF, snapId) as Promise<void>,
+  },
+  region: {
+    /** The dragged area in this overlay's points, or null to cancel. */
+    select: (rect: RegionRect | null) =>
+      ipcRenderer.send(EVENTS.REGION_SELECT, rect),
+  },
   viewer: {
     close: () => ipcRenderer.send(EVENTS.SNAP_CLOSE),
     move: (dx: number, dy: number) =>
@@ -62,6 +95,12 @@ const snapAPI = {
     toggleShadow: () => ipcRenderer.send(EVENTS.SNAP_TOGGLE_SHADOW),
     readImage: (filePath: string) =>
       ipcRenderer.invoke(EVENTS.SNAP_READ_IMAGE, filePath) as Promise<string>,
+    /** Raw bytes of a recording, for a Blob URL. */
+    readMedia: (filePath: string) =>
+      ipcRenderer.invoke(
+        EVENTS.SNAP_READ_MEDIA,
+        filePath,
+      ) as Promise<Uint8Array | null>,
 
     // Annotations
     saveAnnotations: (snapId: string, json: string) =>
