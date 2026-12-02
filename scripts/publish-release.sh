@@ -8,8 +8,14 @@ set -euo pipefail
 tag="v$VERSION"
 app=dist/mac-arm64/Snap.app
 [ -d "$app" ] || { echo "no $app" >&2; exit 1; }
-# A bundle whose ad-hoc signature no longer matches its contents opens as "damaged".
+# A bundle whose signature no longer matches its contents opens as "damaged".
 codesign --verify --deep --strict "$app"
+# electron-builder signs ad-hoc when it can't find the identity. An ad-hoc designated requirement
+# is the build's own hash, so Screen Recording would need allowing again after the upgrade.
+requirement=$(codesign -d -r- "$app" 2>&1)
+grep -q 'designated => .*certificate ' <<<"$requirement" ||
+  { echo "Snap.app is not signed with ${SIGNING_IDENTITY:-the release identity}:" >&2; echo "$requirement" >&2; exit 1; }
+echo "$requirement" | grep 'designated =>'
 asset="Snap-${VERSION}-arm64.zip"
 # ditto keeps the bundle's symlinks and code signature intact
 ditto -c -k --keepParent "$app" "$asset"

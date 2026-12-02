@@ -186,6 +186,8 @@ Kill stale Electron processes before restarting: `pkill -f "Electron"`
 
 Snap installs through Homebrew from GitHub Releases (`Casks/snap.rb`). A release is a `Release vX.Y.Z` commit on `main` that sets `package.json`'s version, plus its tag: push both (`git push origin main vX.Y.Z`). The tag runs `.github/workflows/release.yml`, which builds `Snap.app` on a macOS runner, attaches `Snap-X.Y.Z-arm64.zip` to release `vX.Y.Z` (`scripts/publish-release.sh`; it creates the release with generated notes unless one exists already) and commits the new version and sha256 to the cask on `main`. Pull before the next commit: that bot commit lands on `main`. Replace the generated notes afterwards with `gh release edit vX.Y.Z --notes-file …`.
 
+Releases are signed with the self-signed `Snap Release` certificate held in the repo secrets `SNAP_SIGNING_P12` and `SNAP_SIGNING_PASSWORD` (`scripts/create-signing-identity.sh` made it; running it again replaces it). The same certificate on every release keeps the app's designated requirement stable, which is what macOS ties Snap's Screen Recording permission to; an ad-hoc signature is a new requirement on every build. The workflow fails without the secrets, and `publish-release.sh` refuses a build that came out ad-hoc signed.
+
 ## Quality gate (do not skip)
 
 **Never commit without a clean `pnpm verify`.** That single command runs:
