@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { BrowserWindow, screen } from 'electron';
 import log from 'electron-log';
+import type { SnapKind } from '../shared/recording';
 import type { CaptureResult } from './capture';
 import type { SnapRecord } from './database';
 import { updateSnap } from './database';
@@ -67,6 +68,13 @@ function computeWindowSize(
   return { winWidth, winHeight };
 }
 
+/** What the viewer needs to know beyond the file: recordings show a size badge. */
+interface SnapMedia {
+  kind: SnapKind;
+  fileSize: number | null;
+  duration: number | null;
+}
+
 function createWindow(
   snapId: string,
   filePath: string,
@@ -76,6 +84,7 @@ function createWindow(
   y: number,
   opacity: number,
   hasShadow: boolean,
+  media: SnapMedia,
 ): BrowserWindow {
   const win = new BrowserWindow({
     width: winWidth,
@@ -98,7 +107,9 @@ function createWindow(
 
   win.setAspectRatio(winWidth / winHeight);
 
-  const params = new URLSearchParams({ filePath, snapId });
+  const params = new URLSearchParams({ filePath, snapId, kind: media.kind });
+  if (media.fileSize != null) params.set('fileSize', String(media.fileSize));
+  if (media.duration != null) params.set('duration', String(media.duration));
 
   if (isDev && process.env.ELECTRON_RENDERER_URL) {
     win.loadURL(
@@ -163,6 +174,11 @@ export function createSnapWindow(capture: CaptureResult): BrowserWindow {
     y,
     1.0,
     true,
+    {
+      kind: capture.kind ?? 'image',
+      fileSize: capture.fileSize ?? null,
+      duration: capture.duration ?? null,
+    },
   );
 
   log.info(`Snap window created: ${winWidth}x${winHeight} at (${x}, ${y})`);
@@ -202,6 +218,7 @@ export function reopenSnapWindow(snap: SnapRecord): BrowserWindow {
     y,
     snap.opacity,
     snap.hasShadow === 1,
+    { kind: snap.kind, fileSize: snap.fileSize, duration: snap.duration },
   );
 
   updateSnap(snap.id, { isOpen: 1 });

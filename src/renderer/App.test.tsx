@@ -27,6 +27,9 @@ function makeSnap(overrides: Partial<SnapItem> = {}): SnapItem {
     classificationLabels: null,
     lastOpenedAt: null,
     lastModifiedAt: null,
+    kind: 'image',
+    duration: null,
+    fileSize: null,
     ...overrides,
   };
 }
@@ -77,9 +80,12 @@ describe('App', () => {
       shortcuts: {
         capture: 'Alt+1',
         timedCapture: null,
+        recordVideo: null,
+        recordGif: null,
         openLibrary: 'Command+Shift+L',
       },
       copyOnCapture: false,
+      showClicksInRecordings: true,
     });
     render(<App />);
     expect(await screen.findByLabelText('Capture (⌥1)')).toBeInTheDocument();

@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { beforeEach } from 'vitest';
+import { IDLE_RECORDING_STATE } from '../../shared/recording';
 import { DEFAULT_SETTINGS } from '../../shared/settings';
 
 beforeEach(() => {
@@ -15,6 +16,16 @@ beforeEach(() => {
         cancel: vi.fn(),
         onCountdown: vi.fn(),
       },
+      recording: {
+        start: vi.fn(),
+        stop: vi.fn(),
+        getState: vi.fn().mockResolvedValue(IDLE_RECORDING_STATE),
+        onState: vi.fn().mockReturnValue(() => {}),
+        makeGif: vi.fn().mockResolvedValue(undefined),
+      },
+      region: {
+        select: vi.fn(),
+      },
       viewer: {
         close: vi.fn(),
         move: vi.fn(),
@@ -23,6 +34,7 @@ beforeEach(() => {
         copyComposite: vi.fn(),
         toggleShadow: vi.fn(),
         readImage: vi.fn().mockResolvedValue('data:image/png;base64,fake'),
+        readMedia: vi.fn().mockResolvedValue(new Uint8Array([71, 73, 70])),
         saveAnnotations: vi.fn().mockResolvedValue(undefined),
         getAnnotations: vi.fn().mockResolvedValue(null),
         duplicate: vi.fn().mockResolvedValue(undefined),

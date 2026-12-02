@@ -1,5 +1,6 @@
 import { BrowserWindow, ipcMain } from 'electron';
 import { EVENTS } from '../../shared/events';
+import type { SnapKind } from '../../shared/recording';
 import {
   closeMenuWindow,
   getParentSnapWindowId,
@@ -19,11 +20,16 @@ export function registerMenuHandlers(): void {
         activeStrokeWidth: number;
         hasShadow: boolean;
         hasAnnotations: boolean;
+        kind?: SnapKind;
       },
     ) => {
       const parentWin = BrowserWindow.fromWebContents(event.sender);
       if (!parentWin) return;
-      openMenuWindow({ ...params, parentWinId: parentWin.id });
+      openMenuWindow({
+        ...params,
+        kind: params.kind ?? 'image',
+        parentWinId: parentWin.id,
+      });
     },
   );
 

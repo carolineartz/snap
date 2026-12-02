@@ -21,6 +21,9 @@ function makeSnap(overrides: Partial<SnapItem> = {}): SnapItem {
     classificationLabels: null,
     lastOpenedAt: null,
     lastModifiedAt: null,
+    kind: 'image',
+    duration: null,
+    fileSize: null,
     ...overrides,
   };
 }

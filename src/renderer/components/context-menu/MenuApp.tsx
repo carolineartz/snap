@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AnnotationTool } from '../../../shared/annotation-types';
+import { isRecordingKind, type SnapKind } from '../../../shared/recording';
 import { ContextMenu } from './ContextMenu';
 
 interface MenuState {
@@ -8,6 +9,7 @@ interface MenuState {
   activeStrokeWidth: number;
   hasShadow: boolean;
   hasAnnotations: boolean;
+  kind: SnapKind;
 }
 
 export function MenuApp() {
@@ -22,6 +24,9 @@ export function MenuApp() {
       activeStrokeWidth: Number.parseInt(params.get('stroke') ?? '2', 10),
       hasShadow: params.get('hasShadow') !== '0',
       hasAnnotations: params.get('hasAnnotations') === '1',
+      kind: isRecordingKind(params.get('kind'))
+        ? (params.get('kind') as SnapKind)
+        : 'image',
     };
     setState(initial);
 
@@ -56,6 +61,7 @@ export function MenuApp() {
         activeStrokeWidth={state.activeStrokeWidth}
         hasShadow={state.hasShadow}
         hasAnnotations={state.hasAnnotations}
+        kind={state.kind}
         onSetTool={(tool) => {
           update({ activeTool: tool });
           window.snap.menu.action('setTool', tool);
@@ -77,6 +83,7 @@ export function MenuApp() {
         onDelete={() => window.snap.menu.action('delete')}
         onDuplicate={() => window.snap.menu.action('duplicate')}
         onRevert={() => window.snap.menu.action('revert')}
+        onMakeGif={() => window.snap.menu.action('makeGif')}
         onDismiss={() => window.snap.menu.dismiss()}
       />
     </div>

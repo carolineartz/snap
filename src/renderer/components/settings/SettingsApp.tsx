@@ -11,6 +11,8 @@ import { ShortcutRecorder } from './ShortcutRecorder';
 
 const SHORTCUT_HINTS: Partial<Record<ShortcutAction, string>> = {
   timedCapture: `${TIMED_CAPTURE_DEFAULT_DELAY_SECONDS}s countdown; press again to cancel`,
+  recordVideo: 'MP4; press again to stop',
+  recordGif: 'Press again to stop',
 };
 
 export function SettingsApp() {
@@ -30,6 +32,13 @@ export function SettingsApp() {
   const handleCopyOnCaptureChange = useCallback((copyOnCapture: boolean) => {
     window.snap.settings.update({ copyOnCapture });
   }, []);
+
+  const handleShowClicksChange = useCallback(
+    (showClicksInRecordings: boolean) => {
+      window.snap.settings.update({ showClicksInRecordings });
+    },
+    [],
+  );
 
   const handleRecordingChange = useCallback((recording: boolean) => {
     window.snap.settings.suspendShortcuts(recording);
@@ -76,6 +85,27 @@ export function SettingsApp() {
             className="h-4 w-4 shrink-0 accent-blue-500"
           />
         </label>
+      </Section>
+
+      <Section title="Recording">
+        <label className="flex cursor-default items-center justify-between gap-4 py-1">
+          <span className="flex flex-col">
+            <span>Show clicks</span>
+            <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              Circle the pointer when you click, so viewers can follow along.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={settings.showClicksInRecordings}
+            onChange={(e) => handleShowClicksChange(e.target.checked)}
+            className="h-4 w-4 shrink-0 accent-blue-500"
+          />
+        </label>
+        <p className="py-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+          Videos and GIFs are encoded to fit GitHub's 10 MB attachment limit.
+          Click the menu bar icon to stop a recording.
+        </p>
       </Section>
     </div>
   );

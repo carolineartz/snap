@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { formatFileSize } from '../../../shared/recording';
+import { useMediaUrl } from '../../hooks/useMediaUrl';
 import type { SnapItem } from '../../types';
 
 interface SnapPreviewOverlayProps {
@@ -26,8 +28,11 @@ export function SnapPreviewOverlay({
 }: SnapPreviewOverlayProps) {
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   const cancelledRef = useRef(false);
+  const isRecording = snap.kind !== 'image';
+  const mediaSrc = useMediaUrl(isRecording ? snap.filePath : null);
 
   useEffect(() => {
+    if (isRecording) return;
     cancelledRef.current = false;
     window.snap.viewer.readImage(snap.filePath).then((src) => {
       if (!cancelledRef.current) setImgSrc(src);
@@ -35,7 +40,9 @@ export function SnapPreviewOverlay({
     return () => {
       cancelledRef.current = true;
     };
-  }, [snap.filePath]);
+  }, [snap.filePath, isRecording]);
+
+  const previewSrc = isRecording ? mediaSrc : imgSrc;
 
   const title = snap.name || snap.sourceApp || 'Untitled';
 
@@ -52,6 +59,7 @@ export function SnapPreviewOverlay({
           <span className="text-[13px] font-medium">{title}</span>
           <span className="ml-2 text-[11px] text-neutral-400">
             {formatCreatedAt(snap.createdAt)}
+            {snap.fileSize !== null && ` · ${formatFileSize(snap.fileSize)}`}
           </span>
         </div>
         <button
@@ -68,9 +76,20 @@ export function SnapPreviewOverlay({
       </div>
 
       <div className="flex max-h-[85vh] w-full max-w-[95%] flex-1 items-center justify-center">
-        {imgSrc ? (
+        {previewSrc && snap.kind === 'video' ? (
+          <video
+            src={previewSrc}
+            autoPlay
+            loop
+            muted
+            playsInline
+            controls
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-full max-w-full rounded-md object-contain shadow-2xl"
+          />
+        ) : previewSrc ? (
           <img
-            src={imgSrc}
+            src={previewSrc}
             alt=""
             className="max-h-full max-w-full rounded-md object-contain shadow-2xl"
             draggable={false}

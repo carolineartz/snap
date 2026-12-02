@@ -90,6 +90,8 @@ describe('validateShortcuts', () => {
       validateShortcuts({
         capture: 'Command+Shift+2',
         timedCapture: 'CommandOrControl+Shift+2',
+        recordVideo: null,
+        recordGif: null,
         openLibrary: null,
       }),
     ).toEqual({ timedCapture: 'Already used by Capture.' });
@@ -107,14 +109,17 @@ describe('normalizeSettings', () => {
       normalizeSettings({
         shortcuts: { capture: 42, timedCapture: '  ', openLibrary: null },
         copyOnCapture: 'yes',
+        showClicksInRecordings: 0,
       }),
     ).toEqual({
       shortcuts: {
+        ...DEFAULT_SETTINGS.shortcuts,
         capture: DEFAULT_SETTINGS.shortcuts.capture,
         timedCapture: DEFAULT_SETTINGS.shortcuts.timedCapture,
         openLibrary: null,
       },
       copyOnCapture: false,
+      showClicksInRecordings: true,
     });
   });
 
@@ -123,11 +128,28 @@ describe('normalizeSettings', () => {
       normalizeSettings({
         shortcuts: { capture: 'Alt+1' },
         copyOnCapture: true,
+        showClicksInRecordings: false,
       }),
     ).toEqual({
       shortcuts: { ...DEFAULT_SETTINGS.shortcuts, capture: 'Alt+1' },
       copyOnCapture: true,
+      showClicksInRecordings: false,
     });
+  });
+
+  it('gives settings saved before recording existed the recording shortcuts', () => {
+    const settings = normalizeSettings({
+      shortcuts: {
+        capture: 'CommandOrControl+Shift+2',
+        timedCapture: null,
+        openLibrary: 'CommandOrControl+Shift+L',
+      },
+      copyOnCapture: false,
+    });
+    expect(settings.shortcuts.recordVideo).toBe('CommandOrControl+Alt+Shift+5');
+    expect(settings.shortcuts.recordGif).toBe('CommandOrControl+Alt+Shift+6');
+    expect(settings.shortcuts.timedCapture).toBeNull();
+    expect(settings.showClicksInRecordings).toBe(true);
   });
 });
 

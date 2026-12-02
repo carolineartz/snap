@@ -3,6 +3,7 @@ import type { Tag, TagWithUsageCount } from '../../../shared/tag-colors';
 import { getTagColorStyles } from '../../../shared/tag-colors';
 import { useHoverDelay } from '../../hooks/useHoverDelay';
 import type { SnapItem } from '../../types';
+import { RecordingBadge } from '../ui/RecordingBadge';
 import { AppAssignPopover } from './AppAssignPopover';
 import { TagAssignPopover } from './TagAssignPopover';
 
@@ -77,13 +78,16 @@ export function LibraryGridItem({
     window.snap.library.readThumbnail(snap.thumbPath).then((src) => {
       if (!cancelled) setThumbSrc(src);
     });
-    window.snap.viewer.readImage(snap.filePath).then((src) => {
-      if (!cancelled) setFullSrc(src);
-    });
+    // A recording's file isn't a still image; its poster thumbnail stands in.
+    if (snap.kind === 'image') {
+      window.snap.viewer.readImage(snap.filePath).then((src) => {
+        if (!cancelled) setFullSrc(src);
+      });
+    }
     return () => {
       cancelled = true;
     };
-  }, [snap.filePath, snap.thumbPath, snap.thumbnailUpdatedAt]);
+  }, [snap.filePath, snap.thumbPath, snap.thumbnailUpdatedAt, snap.kind]);
 
   // When popover opens, capture the anchor rect for positioning
   useEffect(() => {
@@ -215,6 +219,12 @@ export function LibraryGridItem({
           {snap.isOpen === 1 && (
             <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-green-400 shadow-sm shadow-green-400/50" />
           )}
+
+          <RecordingBadge
+            kind={snap.kind}
+            duration={snap.duration}
+            className="absolute bottom-2 left-2"
+          />
 
           {hasAnnotations && (
             <span className="absolute top-1.5 left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-blue-500/80 text-[8px] text-white">
@@ -368,6 +378,15 @@ export function LibraryGridItem({
                 openAppPicker();
               }}
             />
+            {snap.kind === 'video' && (
+              <ContextMenuItem
+                label="Make GIF"
+                onClick={() => {
+                  setContextMenu(null);
+                  window.snap.recording.makeGif(snap.id);
+                }}
+              />
+            )}
             <div className="mx-2 my-1 border-t border-neutral-200" />
             <ContextMenuItem
               label="Delete"
