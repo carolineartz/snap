@@ -15,7 +15,7 @@ cask 'snap' do
   app 'Snap.app'
 
   postflight_steps do
-    # Ad-hoc signed, not notarized: clear the download quarantine so Gatekeeper opens it.
+    # Self-signed, not notarized: clear the download quarantine so Gatekeeper opens it.
     run '/usr/bin/xattr', args: ['-dr', 'com.apple.quarantine', '{{appdir}}/Snap.app']
   end
 

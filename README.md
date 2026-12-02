@@ -12,7 +12,9 @@ brew trust carolineartz/snap
 brew install --cask carolineartz/snap/snap
 ```
 
-`brew upgrade --cask snap` updates it to the latest release. The cask also installs Homebrew's `ffmpeg`, which screen recording encodes with. Builds are ad-hoc signed, not notarized; the cask clears the download quarantine so Snap opens normally.
+`brew upgrade --cask snap` updates it to the latest release. The cask also installs Homebrew's `ffmpeg`, which screen recording encodes with. Releases are signed with a self-signed certificate, not notarized; the cask clears the download quarantine so Snap opens normally.
+
+**Screen Recording permission.** Snap captures the screen, so the first capture asks you to allow Snap under System Settings → Privacy & Security → Screen Recording; on an account without admin rights an admin has to allow it. Every release is signed with the same certificate, so the permission carries over to each upgrade. A `Snap.app` you built yourself is a different app to macOS, so allow the Homebrew one once after switching.
 
 **Without admin rights.** Homebrew puts apps in `/Applications`, which only admins can write to. Put them in your own `~/Applications` instead, for this install and every later `brew upgrade`:
 

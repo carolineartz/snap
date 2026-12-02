@@ -19,6 +19,10 @@ permissions:
 jobs:
   release:
     runs-on: macos-15
+    env:
+      # The certificate scripts/create-signing-identity.sh makes. One identity across releases keeps
+      # Snap's Screen Recording permission through upgrades; an ad-hoc signature changes every build.
+      SIGNING_IDENTITY: Snap Release
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -41,6 +45,11 @@ jobs:
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Signing identity
+        env:
+          SNAP_SIGNING_P12: ${{ secrets.SNAP_SIGNING_P12 }}
+          SNAP_SIGNING_PASSWORD: ${{ secrets.SNAP_SIGNING_PASSWORD }}
+        run: scripts/import-signing-identity.sh
       - name: Cache MobileCLIP models
         uses: actions/cache@v4
         with:
@@ -51,7 +60,7 @@ jobs:
       - run: pnpm build:native
       - run: pnpm exec electron-vite build
       # `dir` builds dist/mac-arm64/Snap.app only; publish-release.sh zips it.
-      - run: pnpm exec electron-builder --mac dir --arm64 --publish never
+      - run: pnpm exec electron-builder --mac dir --arm64 --publish never -c.mac.identity="$SIGNING_IDENTITY"
       - run: scripts/publish-release.sh
         env:
           GH_TOKEN: ${{ github.token }}
