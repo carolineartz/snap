@@ -1,0 +1,57 @@
+name: Release
+
+# Pushing tag vX.Y.Z (on the "Release vX.Y.Z" commit that set package.json to X.Y.Z) builds
+# Snap.app, attaches it to GitHub Release vX.Y.Z and points Casks/snap.rb at it. Running it by
+# hand releases package.json's version from the chosen branch, tagging that commit.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+# Queue releases rather than cancel one halfway through publishing.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version package.json)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match package.json's version $version"
+            exit 1
+          fi
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha 2>/dev/null || true)
+          if [ -n "$tagged" ] && [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::v$version already tags $tagged; bump package.json's version to release $GITHUB_SHA"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Cache MobileCLIP models
+        uses: actions/cache@v4
+        with:
+          path: native/models
+          key: mobileclip-${{ hashFiles('scripts/download-models.sh') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm models:ensure
+      - run: pnpm build:native
+      - run: pnpm exec electron-vite build
+      # `dir` builds dist/mac-arm64/Snap.app only; publish-release.sh zips it.
+      - run: pnpm exec electron-builder --mac dir --arm64 --publish never
+      - run: scripts/publish-release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

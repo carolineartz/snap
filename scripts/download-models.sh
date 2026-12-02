@@ -23,7 +23,8 @@ fetch() {
   fi
   echo "  fetch: $(basename "$dest")"
   mkdir -p "$(dirname "$dest")"
-  curl -sSL "$url" -o "$dest"
+  curl -fsSL "$url" -o "$dest.part"
+  mv "$dest.part" "$dest"
 }
 
 echo "→ MobileCLIP S1 image encoder"
