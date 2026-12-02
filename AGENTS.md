@@ -182,6 +182,10 @@ Gitify is the architectural reference: `~/Projects/examples/gitify`. When in dou
 
 Kill stale Electron processes before restarting: `pkill -f "Electron"`
 
+## Release
+
+Snap installs through Homebrew from GitHub Releases (`Casks/snap.rb`). A release is a `Release vX.Y.Z` commit on `main` that sets `package.json`'s version, plus its tag: push both (`git push origin main vX.Y.Z`). The tag runs `.github/workflows/release.yml`, which builds `Snap.app` on a macOS runner, attaches `Snap-X.Y.Z-arm64.zip` to release `vX.Y.Z` (`scripts/publish-release.sh`; it creates the release with generated notes unless one exists already) and commits the new version and sha256 to the cask on `main`. Pull before the next commit: that bot commit lands on `main`. Replace the generated notes afterwards with `gh release edit vX.Y.Z --notes-file …`.
+
 ## Quality gate (do not skip)
 
 **Never commit without a clean `pnpm verify`.** That single command runs:
