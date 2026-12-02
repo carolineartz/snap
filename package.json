@@ -1,6 +1,6 @@
 {
   "name": "snap",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "A floating screenshot app for macOS",
   "private": true,
   "main": "build/main.js",
