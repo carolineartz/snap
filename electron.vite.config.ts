@@ -51,6 +51,7 @@ export default defineConfig({
           menu: path.resolve(rendererRoot, 'menu/index.html'),
           library: path.resolve(rendererRoot, 'library/index.html'),
           settings: path.resolve(rendererRoot, 'settings/index.html'),
+          region: path.resolve(rendererRoot, 'region/index.html'),
         },
       },
     },

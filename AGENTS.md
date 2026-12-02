@@ -12,9 +12,14 @@ src/
 │   ├── utils.ts                  # File ops, icns path lookup, duplicate helpers
 │   ├── database.ts               # SQLite setup and CRUD (better-sqlite3)
 │   ├── settings.ts               # User settings store (userData/settings.json)
-│   ├── clipboard.ts              # Copy an image file to the clipboard
+│   ├── clipboard.ts              # Copy a still as image data, a recording as a file reference
 │   ├── capture.ts                # Screen capture (screencapture CLI)
 │   ├── capture-flow.ts           # Capture orchestration: countdown, insert snap, open window, vision
+│   ├── screen-recorder.ts        # Screen recording (screencapture -v), stopped with SIGINT
+│   ├── record-flow.ts            # Recording orchestration: pick area, record, encode, insert snap, Make GIF
+│   ├── encode.ts                 # ffmpeg/ffprobe lookup, MP4 + GIF encoding to fit a byte budget
+│   ├── encode-plan.ts            # Pure encoder-settings ladder (fps/size/bitrate per attempt)
+│   ├── region-window.ts          # Area-picker overlay (one panel per display) + recording frame
 │   ├── snap-window.ts            # Floating snap window lifecycle
 │   ├── menu-window.ts            # Context menu popup window lifecycle
 │   ├── browser-window.ts         # Library browser window lifecycle
@@ -23,6 +28,7 @@ src/
 │   │   ├── index.ts              # registerAllHandlers() — entry point
 │   │   ├── app.ts                # APP_VERSION, APP_QUIT, WINDOW_HIDE
 │   │   ├── capture.ts            # CAPTURE_START (immediate or timed), CAPTURE_CANCEL
+│   │   ├── recording.ts          # RECORD_START/STOP/GET_STATE/MAKE_GIF, REGION_SELECT
 │   │   ├── snap.ts               # Snap window operations (move, opacity, copy, etc.)
 │   │   ├── annotations.ts        # Save/load annotations, composite export file + thumbnail
 │   │   ├── library.ts            # Snaps, tags, rename, duplicate, drag-out, app icons
@@ -40,6 +46,7 @@ src/
 │   ├── constants.ts              # APP_NAME, WINDOW_CONFIG, CAPTURE_SHORTCUT, etc.
 │   ├── events.ts                 # IPC event name constants
 │   ├── settings.ts               # Settings type, defaults, accelerator parsing/formatting
+│   ├── recording.ts              # SnapKind, RecordingState, duration/size formatting
 │   ├── annotation-types.ts       # Annotation type discriminated union
 │   └── tag-colors.ts             # Tag color utilities
 │
@@ -56,14 +63,17 @@ src/
     ├── snap/                     # THIN entry point for floating snap window
     ├── menu/                     # THIN entry point for context menu popup
     ├── settings/                 # THIN entry point for the settings window
+    ├── region/                   # THIN entry point for the recording area picker
     │
     ├── components/               # All React components, organized by feature domain
     │   ├── icons/                # All SVG icon components (PointerIcon, TrashIcon, etc.)
     │   ├── tray/                 # SnapGrid, SnapGridItem (menubar tray UI)
     │   ├── library/              # LibraryApp, LibraryGrid, FilterPanel, TagItem, etc.
-    │   ├── snap-viewer/          # SnapViewer, AnnotationLayer (floating snap window)
+    │   ├── snap-viewer/          # SnapViewer, AnnotationLayer, RecordingViewer (floating snap window)
+    │   ├── region/               # RegionSelector (recording area picker overlay)
     │   ├── context-menu/         # ContextMenu, MenuApp (popup context menu window)
-    │   └── settings/             # SettingsApp, ShortcutRecorder (settings window)
+    │   ├── settings/             # SettingsApp, ShortcutRecorder (settings window)
+    │   └── ui/                   # Small pieces shared across windows (GlassCapsule, RecordingBadge)
     │
     ├── hooks/                    # Custom React hooks (useAnnotations, useSettings, etc.)
     │
@@ -90,12 +100,12 @@ src/
 - Pattern: each icon is a named export returning a JSX `<svg>` element
 
 ### Each window has a thin entry point directory
-- `src/renderer/{tray,library,snap,menu,settings}/` contain only `index.html` and `index.tsx`
+- `src/renderer/{tray,library,snap,menu,settings,region}/` contain only `index.html` and `index.tsx`
 - The entry `index.tsx` imports its root React component from `components/{domain}/`
 - Vite config (`vite.config.ts`) declares each as a `rollupOptions.input` entry
 
 ### IPC handlers are grouped by domain
-- `src/main/handlers/{app,capture,snap,annotations,library,menu,settings}.ts`
+- `src/main/handlers/{app,capture,recording,snap,annotations,library,menu,settings}.ts`
 - Each file exports a `register*Handlers(mb, notifyTrayUpdated?)` function
 - `handlers/index.ts` calls them all from `registerAllHandlers()`
 - Group by what the handlers DO (snap operations, library CRUD), not by Electron API type
@@ -129,20 +139,21 @@ src/
 
 Snaps are stored in SQLite via `better-sqlite3`:
 
-- `snaps` table — id, name, filePath, thumbPath, sourceApp, width, height, posX, posY, opacity, hasShadow, isOpen, createdAt, annotations (JSON), thumbnailUpdatedAt
+- `snaps` table — id, name, filePath, thumbPath, sourceApp, width, height, posX, posY, opacity, hasShadow, isOpen, createdAt, annotations (JSON), thumbnailUpdatedAt, kind (`image` | `video` | `gif`), duration (s), fileSize (bytes). For a recording, width/height are the recorded area in pixels (what a screenshot of it would be), not the encoded file's size, so its floating window is sized like a screenshot of that area: its on-screen size, scaled to fit 800pt.
 - `snap_tags` table — (snap_id, tag) composite key with cascade delete on snap
 
-Images live at `~/Library/Application Support/Snap/snaps/` with thumbnails at `snaps/thumbs/`.
+Images, MP4s and GIFs live at `~/Library/Application Support/Snap/snaps/` with thumbnails at `snaps/thumbs/` (a recording's thumbnail is a frame from it).
 
 ## Window lifecycle
 
-Five window types:
+Six window types:
 
 1. **Menubar tray** — transparent, frameless, always-on-top popup under the tray icon, 400x500; the renderer paints a rounded panel that fills the window and AppKit draws the shadow from that shape (`hasShadow: true`, `invalidateShadow()` on show). Shows SnapGrid.
-2. **Floating snap** (one per open snap) — frameless, transparent, always-on-top, draggable, shows SnapViewer
+2. **Floating snap** (one per open snap) — frameless, transparent, always-on-top, draggable, shows SnapViewer (screenshots) or RecordingViewer (videos and GIFs, picked by the `kind` URL param)
 3. **Context menu popup** (transient) — small popup for snap's context menu, shows MenuApp
 4. **Library browser** (singleton) — standard macOS window, resizable, shows LibraryApp
 5. **Settings** (singleton) — fixed-size standard window, shows SettingsApp
+6. **Recording area picker** (transient, one per display) — transparent non-activating panel at screen-saver level, shows RegionSelector; the chosen display's panel stays up click-through to frame the area while it records
 
 All windows share a preload script that exposes `window.snap` with typed APIs.
 
@@ -155,6 +166,7 @@ All windows share a preload script that exposes `window.snap` with typed APIs.
 - **Smart tray hide**: tray stays open for snap interactions, closes when focus leaves app or goes to library
 - **Settings**: `src/main/settings.ts` owns `userData/settings.json` (shortcuts + copy-on-capture). `SETTINGS_UPDATE` validates the chord (shared `validateShortcuts`), re-registers global shortcuts, and only persists if the OS accepted them; the result carries per-action errors for the UI. Renderers read via `useSettings()` and get `SETTINGS_UPDATED` pushes. While the recorder is active, `SETTINGS_SUSPEND_SHORTCUTS` unregisters the hotkeys so the current chord can be re-recorded.
 - **Drag out**: grid items are `draggable`; the renderer cancels the HTML drag and sends `LIBRARY_START_DRAG` with snap ids, and main calls `webContents.startDrag` with `exportPathFor` of each snap (the library drags the whole selection when a selected item is dragged).
+- **Recording**: `record-flow.ts` runs selecting → recording → processing → idle. The area picker returns a rect in display points; `screencapture -v -R… [-D n] [-k]` records it, and SIGINT stops it. screencapture only finalizes the movie on SIGINT when the signal's default action is off, so it is spawned through `sh -c "trap '' INT; exec screencapture …"`, and `-V` is never passed (it makes SIGINT ignored); the 10-minute cap is a timer. ffmpeg (Homebrew; looked up in `/opt/homebrew/bin` etc. because Finder-launched apps lack it on PATH) encodes to fit `RECORDING_TARGET_BYTES` (just under GitHub's 10 MB): MP4 is H.264 CRF 26, then two-pass bitrate if too big; GIF is drawn at point size, 15 fps, with fps then width stepped down per `encode-plan.ts`. A failed GIF encode saves the take as a video. Clicking the tray icon or pressing either record shortcut stops; the tray title shows a red dot and elapsed time. Copy and copy-on-capture put recordings on the clipboard as file references (`public.file-url`), so pasting into GitHub uploads the file.
 - **Timed capture**: `capture-flow.ts` owns the countdown (not `screencapture -T`) so it can show the seconds left as the tray icon's title, mirror them to the tray popup (`CAPTURE_COUNTDOWN`) for a Cancel button, and be cancelled — re-pressing the timed shortcut cancels. Both shortcuts and the tray's IPC go through `startCapture()`.
 
 ## Adding a feature

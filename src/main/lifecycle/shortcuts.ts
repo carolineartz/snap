@@ -8,6 +8,7 @@ import {
 } from '../../shared/settings';
 import { openBrowserWindow } from '../browser-window';
 import { startCapture, toggleTimedCapture } from '../capture-flow';
+import { toggleRecording } from '../record-flow';
 import { getSettings } from '../settings';
 
 const ACTIONS: Record<ShortcutAction, () => void> = {
@@ -19,6 +20,18 @@ const ACTIONS: Record<ShortcutAction, () => void> = {
     log.info('Timed-capture shortcut triggered');
     toggleTimedCapture().catch((err) =>
       log.error(`Timed capture failed: ${err}`),
+    );
+  },
+  recordVideo: () => {
+    log.info('Record-video shortcut triggered');
+    toggleRecording('video').catch((err) =>
+      log.error(`Recording failed: ${err}`),
+    );
+  },
+  recordGif: () => {
+    log.info('Record-GIF shortcut triggered');
+    toggleRecording('gif').catch((err) =>
+      log.error(`Recording failed: ${err}`),
     );
   },
   openLibrary: () => {

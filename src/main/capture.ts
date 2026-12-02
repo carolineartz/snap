@@ -5,6 +5,7 @@ import path from 'node:path';
 import { app, nativeImage, screen } from 'electron';
 import log from 'electron-log';
 import { SNAPS_DIR_NAME, THUMBNAIL_SIZE } from '../shared/constants';
+import type { SnapKind } from '../shared/recording';
 
 export interface CaptureResult {
   id: string;
@@ -16,15 +17,20 @@ export interface CaptureResult {
   cursorX: number;
   cursorY: number;
   createdAt: string;
+  /** Defaults to 'image'. */
+  kind?: SnapKind;
+  /** Recordings only: bytes and seconds, shown on the floating window. */
+  fileSize?: number | null;
+  duration?: number | null;
 }
 
-function getSnapsDir(): string {
+export function getSnapsDir(): string {
   const dir = path.join(app.getPath('userData'), SNAPS_DIR_NAME);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }
 
-function getThumbsDir(): string {
+export function getThumbsDir(): string {
   const dir = path.join(app.getPath('userData'), SNAPS_DIR_NAME, 'thumbs');
   fs.mkdirSync(dir, { recursive: true });
   return dir;
@@ -33,7 +39,7 @@ function getThumbsDir(): string {
 /**
  * Get the name of the frontmost application via osascript.
  */
-function getFrontmostApp(): string | null {
+export function getFrontmostApp(): string | null {
   try {
     const result = execSync(
       'osascript -e \'tell application "System Events" to get name of first application process whose frontmost is true\'',
@@ -50,7 +56,7 @@ function getFrontmostApp(): string | null {
  * Generate a thumbnail with the largest dimension at THUMBNAIL_WIDTH.
  * This ensures both wide and tall screenshots stay sharp.
  */
-function generateThumbnail(imagePath: string, thumbPath: string): void {
+export function generateThumbnail(imagePath: string, thumbPath: string): void {
   const image = nativeImage.createFromPath(imagePath);
   const size = image.getSize();
 

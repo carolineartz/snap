@@ -21,6 +21,9 @@ function makeSnap(overrides: Partial<SnapItem> = {}): SnapItem {
     classificationLabels: null,
     lastOpenedAt: null,
     lastModifiedAt: null,
+    kind: 'image',
+    duration: null,
+    fileSize: null,
     ...overrides,
   };
 }
@@ -210,5 +213,25 @@ describe('SnapGridItem', () => {
     await user.pointer({ keys: '[MouseRight]', target: gridItem });
 
     expect(onDelete).toHaveBeenCalledWith('snap-1');
+  });
+
+  it('labels recordings with their format and length', () => {
+    const { rerender } = render(
+      <SnapGridItem
+        snap={makeSnap({ kind: 'video', duration: 12.4 })}
+        onOpen={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('0:12')).toBeInTheDocument();
+
+    rerender(
+      <SnapGridItem
+        snap={makeSnap({ kind: 'gif', duration: 3 })}
+        onOpen={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('GIF')).toBeInTheDocument();
   });
 });

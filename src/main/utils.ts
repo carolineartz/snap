@@ -182,7 +182,10 @@ export function handleDuplicate(snapId: string): void {
   const dir = path.dirname(snap.filePath);
   const thumbDir = path.dirname(snap.thumbPath);
   const newFilePath = path.join(dir, `${newId}${ext}`);
-  const newThumbPath = path.join(thumbDir, `${newId}${ext}`);
+  const newThumbPath = path.join(
+    thumbDir,
+    `${newId}${path.extname(snap.thumbPath)}`,
+  );
 
   fs.copyFileSync(snap.filePath, newFilePath);
   fs.copyFileSync(snap.thumbPath, newThumbPath);

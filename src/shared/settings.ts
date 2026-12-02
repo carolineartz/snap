@@ -3,17 +3,26 @@
  * (see `src/main/settings.ts`); renderers read it over IPC.
  */
 
-export type ShortcutAction = 'capture' | 'timedCapture' | 'openLibrary';
+export type ShortcutAction =
+  | 'capture'
+  | 'timedCapture'
+  | 'recordVideo'
+  | 'recordGif'
+  | 'openLibrary';
 
 export const SHORTCUT_ACTIONS: readonly ShortcutAction[] = [
   'capture',
   'timedCapture',
+  'recordVideo',
+  'recordGif',
   'openLibrary',
 ];
 
 export const SHORTCUT_ACTION_LABELS: Record<ShortcutAction, string> = {
   capture: 'Capture',
   timedCapture: 'Timed capture',
+  recordVideo: 'Record video',
+  recordGif: 'Record GIF',
   openLibrary: 'Open Library',
 };
 
@@ -24,11 +33,14 @@ export interface Settings {
   shortcuts: Shortcuts;
   /** Put every new capture on the clipboard as soon as it is taken. */
   copyOnCapture: boolean;
+  /** Draw a ring where the mouse clicks while recording (`screencapture -k`). */
+  showClicksInRecordings: boolean;
 }
 
 export interface SettingsPatch {
   shortcuts?: Partial<Shortcuts>;
   copyOnCapture?: boolean;
+  showClicksInRecordings?: boolean;
 }
 
 /** Per-action problem text, keyed by the action that has one. */
@@ -43,15 +55,21 @@ export const DEFAULT_SETTINGS: Settings = {
   shortcuts: {
     capture: 'CommandOrControl+Shift+2',
     timedCapture: 'CommandOrControl+Alt+Shift+2',
+    // The ⌥ variants of macOS's own ⇧⌘5 (screen recording) and ⇧⌘6.
+    recordVideo: 'CommandOrControl+Alt+Shift+5',
+    recordGif: 'CommandOrControl+Alt+Shift+6',
     openLibrary: 'CommandOrControl+Shift+L',
   },
   copyOnCapture: false,
+  showClicksInRecordings: true,
 };
 
 export function mergeSettings(base: Settings, patch: SettingsPatch): Settings {
   return {
     shortcuts: { ...base.shortcuts, ...patch.shortcuts },
     copyOnCapture: patch.copyOnCapture ?? base.copyOnCapture,
+    showClicksInRecordings:
+      patch.showClicksInRecordings ?? base.showClicksInRecordings,
   };
 }
 
@@ -75,6 +93,10 @@ export function normalizeSettings(input: unknown): Settings {
       typeof source.copyOnCapture === 'boolean'
         ? source.copyOnCapture
         : DEFAULT_SETTINGS.copyOnCapture,
+    showClicksInRecordings:
+      typeof source.showClicksInRecordings === 'boolean'
+        ? source.showClicksInRecordings
+        : DEFAULT_SETTINGS.showClicksInRecordings,
   };
 }
 

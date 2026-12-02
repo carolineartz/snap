@@ -50,7 +50,15 @@
     }
   },
   "files": {
-    "includes": ["src/**/*.ts", "src/**/*.tsx", "*.ts", "*.mts", "*.json"]
+    "includes": [
+      "src/**/*.ts",
+      "src/**/*.tsx",
+      "*.ts",
+      "*.mts",
+      "*.json",
+      "!!**/.claude/worktrees",
+      "!!**/.worktrees"
+    ]
   },
   "overrides": [
     {
