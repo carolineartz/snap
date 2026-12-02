@@ -139,7 +139,7 @@ src/
 
 Snaps are stored in SQLite via `better-sqlite3`:
 
-- `snaps` table — id, name, filePath, thumbPath, sourceApp, width, height, posX, posY, opacity, hasShadow, isOpen, createdAt, annotations (JSON), thumbnailUpdatedAt, kind (`image` | `video` | `gif`), duration (s), fileSize (bytes). For a recording, width/height are the recorded area in pixels (what a screenshot of it would be), not the encoded file's size, so its floating window opens at the area's on-screen size.
+- `snaps` table — id, name, filePath, thumbPath, sourceApp, width, height, posX, posY, opacity, hasShadow, isOpen, createdAt, annotations (JSON), thumbnailUpdatedAt, kind (`image` | `video` | `gif`), duration (s), fileSize (bytes). For a recording, width/height are the recorded area in pixels (what a screenshot of it would be), not the encoded file's size, so its floating window is sized like a screenshot of that area: its on-screen size, scaled to fit 800pt.
 - `snap_tags` table — (snap_id, tag) composite key with cascade delete on snap
 
 Images, MP4s and GIFs live at `~/Library/Application Support/Snap/snaps/` with thumbnails at `snaps/thumbs/` (a recording's thumbnail is a frame from it).
