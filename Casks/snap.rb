@@ -1,6 +1,6 @@
 cask 'snap' do
-  version '0.5.1'
-  sha256 '0000000000000000000000000000000000000000000000000000000000000000'
+  version '0.5.2'
+  sha256 'b0cf46250e013e7e6fa1bd04f3f18eae039ee2d707016b6a68731074aa9760a9'
 
   # .github/workflows/release.yml rewrites version and sha256 on every release.
   url "https://github.com/carolineartz/snap/releases/download/v#{version}/Snap-#{version}-arm64.zip"
