@@ -28,6 +28,14 @@ export function normalizeRect(a: Point, b: Point): RegionRect {
   };
 }
 
+/** The pointer's spot, held to the display: a captured drag can leave it. */
+function pointOf(e: React.PointerEvent): Point {
+  return {
+    x: Math.max(0, Math.min(e.clientX, window.innerWidth)),
+    y: Math.max(0, Math.min(e.clientY, window.innerHeight)),
+  };
+}
+
 function nextFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
@@ -64,19 +72,19 @@ export function RegionSelector() {
   const handlePointerDown = (e: React.PointerEvent) => {
     if (frame || e.button !== 0) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    const point = { x: e.clientX, y: e.clientY };
+    const point = pointOf(e);
     setStart(point);
     setCurrent(point);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (start) setCurrent({ x: e.clientX, y: e.clientY });
+    if (start) setCurrent(pointOf(e));
   };
 
   const handlePointerUp = async (e: React.PointerEvent) => {
     if (!start) return;
     e.currentTarget.releasePointerCapture?.(e.pointerId);
-    const dragged = normalizeRect(start, { x: e.clientX, y: e.clientY });
+    const dragged = normalizeRect(start, pointOf(e));
     const chosen =
       dragged.width < MIN_DRAG || dragged.height < MIN_DRAG
         ? { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }

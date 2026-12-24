@@ -2,7 +2,7 @@ import { execFile, execSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, nativeImage, screen } from 'electron';
+import { app, type Display, nativeImage, screen } from 'electron';
 import log from 'electron-log';
 import { SNAPS_DIR_NAME, THUMBNAIL_SIZE } from '../shared/constants';
 import type { SnapKind } from '../shared/recording';
@@ -16,6 +16,11 @@ export interface CaptureResult {
   height: number;
   cursorX: number;
   cursorY: number;
+  /**
+   * The display to open on. Defaults to the one under the cursor point,
+   * which for an area ending at a display's edge is its neighbor.
+   */
+  display?: Display;
   createdAt: string;
   /** Defaults to 'image'. */
   kind?: SnapKind;

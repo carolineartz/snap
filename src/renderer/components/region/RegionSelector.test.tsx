@@ -78,6 +78,24 @@ describe('RegionSelector', () => {
     );
   });
 
+  it('clips a drag that runs off the display', async () => {
+    render(<RegionSelector />);
+    drag([100, 200], [-100, -50]);
+
+    expect(screen.getByTestId('recording-frame')).toHaveStyle({
+      left: '-3px',
+      width: '106px',
+    });
+    await waitFor(() =>
+      expect(window.snap.region.select).toHaveBeenCalledWith({
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 200,
+      }),
+    );
+  });
+
   it('takes the whole display on a click', async () => {
     render(<RegionSelector />);
     drag([100, 50], [102, 51]);

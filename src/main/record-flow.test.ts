@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({
@@ -31,6 +32,7 @@ vi.mock('./region-window', () => ({
 }));
 vi.mock('./screen-recorder', () => ({
   getRecordingTempDir: vi.fn(() => '/tmp/rec'),
+  keepUnsavedRecording: vi.fn(() => '/kept/rec.mov'),
   startScreenRecording: vi.fn(),
 }));
 vi.mock('./settings', () => ({ getSettings: vi.fn() }));
@@ -59,7 +61,7 @@ import {
   type RegionSelection,
   selectRegion,
 } from './region-window';
-import { startScreenRecording } from './screen-recorder';
+import { keepUnsavedRecording, startScreenRecording } from './screen-recorder';
 import { getSettings } from './settings';
 import { createSnapWindow, reopenSnapWindow } from './snap-window';
 import { runVisionForSnap } from './vision';
@@ -173,9 +175,17 @@ describe('toggleRecording', () => {
     );
     // bottom-right of the recorded area
     expect(createSnapWindow).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'video', cursorX: 500, cursorY: 350 }),
+      expect.objectContaining({
+        kind: 'video',
+        cursorX: 500,
+        cursorY: 350,
+        display: selection.display,
+      }),
     );
     expect(closeRegionWindows).toHaveBeenCalled();
+    expect(fs.rmSync).toHaveBeenCalledWith(expect.stringMatching(/\.mov$/), {
+      force: true,
+    });
     expect(hooks.notifyTrayUpdated).toHaveBeenCalled();
     expect(hooks.notify).not.toHaveBeenCalled();
     expect(getRecordingState()).toEqual(IDLE_RECORDING_STATE);
@@ -290,6 +300,26 @@ describe('toggleRecording', () => {
     expect(hooks.notify).toHaveBeenCalledWith(
       'Nothing was recorded',
       expect.any(String),
+    );
+    expect(getRecordingState()).toEqual(IDLE_RECORDING_STATE);
+  });
+
+  it('keeps the original movie when it can’t be saved', async () => {
+    vi.mocked(encodeVideo).mockRejectedValue(new Error('timed out'));
+    const recorder = fakeRecorder();
+    const run = toggleRecording('video');
+    await flush();
+    recorder.stop();
+    await run;
+
+    expect(insertSnap).not.toHaveBeenCalled();
+    expect(fs.rmSync).not.toHaveBeenCalled();
+    expect(keepUnsavedRecording).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/tmp\/rec\/.+\.mov$/),
+    );
+    expect(hooks.notify).toHaveBeenCalledWith(
+      'Could not save the recording',
+      expect.stringContaining('/kept/rec.mov'),
     );
     expect(getRecordingState()).toEqual(IDLE_RECORDING_STATE);
   });

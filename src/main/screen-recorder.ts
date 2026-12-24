@@ -35,6 +35,23 @@ export function getRecordingTempDir(): string {
   return dir;
 }
 
+/**
+ * Move a take that couldn't be saved as a snap out of the temp folder,
+ * which macOS clears, and return where it is now.
+ */
+export function keepUnsavedRecording(rawPath: string): string {
+  try {
+    const dir = path.join(app.getPath('userData'), 'unsaved-recordings');
+    fs.mkdirSync(dir, { recursive: true });
+    const kept = path.join(dir, path.basename(rawPath));
+    fs.renameSync(rawPath, kept);
+    return kept;
+  } catch (err) {
+    log.warn(`Could not move ${rawPath}; leaving it there: ${err}`);
+    return rawPath;
+  }
+}
+
 export function recorderArgs(options: RecorderOptions): string[] {
   const { x, y, width, height } = options.rect;
   // No `-V` length cap: with it, screencapture ignores SIGINT and can't be

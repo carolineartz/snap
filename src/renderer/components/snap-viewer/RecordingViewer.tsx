@@ -32,13 +32,14 @@ export function RecordingViewer() {
   const duration = numberParam(params, 'duration');
 
   const src = useMediaUrl(filePath);
-  const [hasShadow, setHasShadow] = useState(true);
+  // A reopened recording starts with the shadow and opacity it was closed with.
+  const [hasShadow, setHasShadow] = useState(params.get('hasShadow') !== '0');
   const [paused, setPaused] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const isDragging = useRef(false);
   const isClosing = useRef(false);
   const dragStart = useRef({ x: 0, y: 0 });
-  const opacity = useRef(1);
+  const opacity = useRef(numberParam(params, 'opacity') ?? 1);
 
   const copy = useCallback(() => {
     if (filePath) window.snap.viewer.copy(filePath);
