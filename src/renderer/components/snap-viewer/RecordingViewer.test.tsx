@@ -80,6 +80,19 @@ describe('RecordingViewer', () => {
     expect(window.snap.viewer.copy).toHaveBeenCalledWith('/snaps/rec.gif');
   });
 
+  it('starts from the shadow and opacity it was reopened with', () => {
+    open({ hasShadow: '0', opacity: '0.25' });
+    const pill = screen.getByTitle('Drag into GitHub, Slack or Finder');
+    fireEvent.contextMenu(pill);
+    expect(window.snap.viewer.openMenu).toHaveBeenCalledWith(
+      expect.objectContaining({ hasShadow: false }),
+    );
+    fireEvent.wheel(pill, { deltaY: 1 });
+    expect(
+      vi.mocked(window.snap.viewer.setOpacity).mock.lastCall?.[0],
+    ).toBeCloseTo(0.2);
+  });
+
   it('opens the recording menu and runs its actions', () => {
     open({ kind: 'video', filePath: '/snaps/rec.mp4' });
     fireEvent.contextMenu(

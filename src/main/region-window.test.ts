@@ -68,6 +68,12 @@ describe('clampRect', () => {
     ).toEqual({ x: 10, y: 21, width: 300, height: 200 });
   });
 
+  it('drops the part of a drag that ran off the left or top edge', () => {
+    expect(
+      clampRect({ x: -100, y: -40, width: 200, height: 140 }, display),
+    ).toEqual({ x: 0, y: 0, width: 100, height: 100 });
+  });
+
   it('keeps the area inside the display', () => {
     expect(
       clampRect({ x: -5, y: 900, width: 2000, height: 200 }, display),

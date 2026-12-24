@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { BrowserWindow, screen } from 'electron';
+import { BrowserWindow, type Display, screen } from 'electron';
 import log from 'electron-log';
 import type { SnapKind } from '../shared/recording';
 import type { CaptureResult } from './capture';
@@ -28,12 +28,10 @@ function calculatePosition(
   cursorY: number,
   windowWidth: number,
   windowHeight: number,
+  { workArea }: Pick<Display, 'workArea'>,
 ): { x: number; y: number } {
   let x = cursorX - windowWidth;
   let y = cursorY - windowHeight;
-
-  const display = screen.getDisplayNearestPoint({ x: cursorX, y: cursorY });
-  const { workArea } = display;
 
   // Clamp to screen bounds
   if (x + windowWidth > workArea.x + workArea.width) {
@@ -107,7 +105,13 @@ function createWindow(
 
   win.setAspectRatio(winWidth / winHeight);
 
-  const params = new URLSearchParams({ filePath, snapId, kind: media.kind });
+  const params = new URLSearchParams({
+    filePath,
+    snapId,
+    kind: media.kind,
+    opacity: String(opacity),
+    hasShadow: hasShadow ? '1' : '0',
+  });
   if (media.fileSize != null) params.set('fileSize', String(media.fileSize));
   if (media.duration != null) params.set('duration', String(media.duration));
 
@@ -147,10 +151,12 @@ function createWindow(
  * Creates a new floating snap window from a fresh capture.
  */
 export function createSnapWindow(capture: CaptureResult): BrowserWindow {
-  const display = screen.getDisplayNearestPoint({
-    x: capture.cursorX,
-    y: capture.cursorY,
-  });
+  const display =
+    capture.display ??
+    screen.getDisplayNearestPoint({
+      x: capture.cursorX,
+      y: capture.cursorY,
+    });
   const scaleFactor = display.scaleFactor || 1;
   const { winWidth, winHeight } = computeWindowSize(
     capture.width,
@@ -163,6 +169,7 @@ export function createSnapWindow(capture: CaptureResult): BrowserWindow {
     capture.cursorY,
     winWidth,
     winHeight,
+    display,
   );
 
   const win = createWindow(
@@ -198,7 +205,9 @@ export function reopenSnapWindow(snap: SnapRecord): BrowserWindow {
   }
 
   const display = screen.getPrimaryDisplay();
-  const scaleFactor = display.scaleFactor || 1;
+  // Recordings know the scale they were captured at, which may not be the
+  // primary display's.
+  const scaleFactor = snap.captureScale || display.scaleFactor || 1;
   const { winWidth, winHeight } = computeWindowSize(
     snap.width,
     snap.height,

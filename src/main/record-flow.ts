@@ -42,6 +42,7 @@ import {
 import {
   type ActiveRecording,
   getRecordingTempDir,
+  keepUnsavedRecording,
   startScreenRecording,
 } from './screen-recorder';
 import { getSettings } from './settings';
@@ -208,11 +209,15 @@ async function runRecording(kind: RecordingKind): Promise<void> {
   setState({ phase: 'processing', kind, startedAt: null });
   try {
     await saveRecording({ id, kind, rawPath, selection, sourceApp, tools });
+    fs.rmSync(rawPath, { force: true });
   } catch (err) {
     log.error(`Saving recording failed: ${err}`);
-    hooks.notify('Could not save the recording', String(err));
+    const keptPath = keepUnsavedRecording(rawPath);
+    hooks.notify(
+      'Could not save the recording',
+      `The original is at ${keptPath}`,
+    );
   } finally {
-    fs.rmSync(rawPath, { force: true });
     setState(IDLE_RECORDING_STATE);
   }
 }
@@ -320,6 +325,7 @@ async function saveRecording(job: SaveJob): Promise<void> {
     height: source.height,
     cursorX: display.bounds.x + rect.x + rect.width,
     cursorY: display.bounds.y + rect.y + rect.height,
+    display,
     createdAt,
     kind,
     fileSize: result.bytes,

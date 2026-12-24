@@ -53,14 +53,17 @@ export function clampRect(
 ): RegionRect {
   const x = Math.max(0, Math.min(Math.round(rect.x), size.width - 2));
   const y = Math.max(0, Math.min(Math.round(rect.y), size.height - 2));
-  const maxWidth = size.width - x;
-  const maxHeight = size.height - y;
+  // A drag can run past any edge of the display; keep only the part on it.
+  const right = Math.min(rect.x + rect.width, size.width);
+  const bottom = Math.min(rect.y + rect.height, size.height);
+  const width = right - Math.max(0, rect.x);
+  const height = bottom - Math.max(0, rect.y);
   const evenDown = (value: number) => Math.max(2, Math.floor(value / 2) * 2);
   return {
     x,
     y,
-    width: evenDown(Math.min(Math.round(rect.width), maxWidth)),
-    height: evenDown(Math.min(Math.round(rect.height), maxHeight)),
+    width: evenDown(Math.min(Math.round(width), size.width - x)),
+    height: evenDown(Math.min(Math.round(height), size.height - y)),
   };
 }
 
