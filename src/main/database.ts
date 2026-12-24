@@ -41,6 +41,8 @@ export interface SnapRecord {
   duration: number | null;
   /** Recordings only: bytes of the encoded file. */
   fileSize: number | null;
+  /** Recordings only: pixels per point of the display it was recorded on. */
+  captureScale: number | null;
 }
 
 export function initDatabase(): void {
@@ -74,7 +76,8 @@ export function initDatabase(): void {
       lastModifiedAt TEXT DEFAULT NULL,
       kind       TEXT NOT NULL DEFAULT 'image',
       duration   REAL DEFAULT NULL,
-      fileSize   INTEGER DEFAULT NULL
+      fileSize   INTEGER DEFAULT NULL,
+      captureScale REAL DEFAULT NULL
     )
   `);
 
@@ -141,6 +144,11 @@ export function initDatabase(): void {
     log.info('Migrated: added fileSize column');
   }
 
+  if (!snapColumnNames.has('captureScale')) {
+    db.exec('ALTER TABLE snaps ADD COLUMN captureScale REAL DEFAULT NULL');
+    log.info('Migrated: added captureScale column');
+  }
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS snap_tags (
       snap_id  TEXT NOT NULL,
@@ -201,7 +209,8 @@ export function insertSnap(snap: SnapRecord): void {
       visualEmbedding,
       kind,
       duration,
-      fileSize
+      fileSize,
+      captureScale
     )
     VALUES (
       @id,
@@ -224,7 +233,8 @@ export function insertSnap(snap: SnapRecord): void {
       @visualEmbedding,
       @kind,
       @duration,
-      @fileSize
+      @fileSize,
+      @captureScale
     )
   `);
 
@@ -331,7 +341,8 @@ export function duplicateSnap(
       visualEmbedding,
       kind,
       duration,
-      fileSize
+      fileSize,
+      captureScale
     )
     SELECT
       @newId,
@@ -354,7 +365,8 @@ export function duplicateSnap(
       visualEmbedding,
       kind,
       duration,
-      fileSize
+      fileSize,
+      captureScale
     FROM snaps
     WHERE id = @originalId
   `);

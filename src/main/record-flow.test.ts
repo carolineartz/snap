@@ -168,6 +168,7 @@ describe('toggleRecording', () => {
         height: 600,
         duration: 4.2,
         fileSize: 2_000_000,
+        captureScale: 2,
       }),
     );
     // bottom-right of the recorded area
@@ -416,6 +417,13 @@ describe('makeGifFromVideo', () => {
     );
     expect(reopenSnapWindow).toHaveBeenCalled();
     expect(getRecordingState()).toEqual(IDLE_RECORDING_STATE);
+  });
+
+  it('uses the scale of the display the video was recorded on', async () => {
+    // 1× external display; the primary (mocked above) is 2×.
+    vi.mocked(getSnap).mockReturnValue({ ...video, captureScale: 1 });
+    await makeGifFromVideo('vid-1');
+    expect(vi.mocked(encodeGif).mock.calls[0][5]).toBe(1600);
   });
 
   it('does nothing for a snap that is not a video', async () => {

@@ -305,6 +305,7 @@ async function saveRecording(job: SaveJob): Promise<void> {
     kind,
     duration: source.duration,
     fileSize: result.bytes,
+    captureScale: source.width / selection.rect.width,
   });
 
   // Open over the recorded area, the way a screenshot opens over its
@@ -379,8 +380,10 @@ async function saveGifFromVideo(
   const thumbPath = path.join(getThumbsDir(), `${id}.png`);
 
   // The video may already be downscaled; the stored width is the recorded
-  // area in pixels, which the display's scale turns back into points.
-  const scale = screen.getPrimaryDisplay().scaleFactor || 1;
+  // area in pixels, which the scale it was recorded at turns back into
+  // points. The primary display's is a guess for a snap without one.
+  const scale =
+    snap.captureScale || screen.getPrimaryDisplay().scaleFactor || 1;
   const source = await probeMedia(tools, snap.filePath);
   const result = await encodeGif(
     tools,

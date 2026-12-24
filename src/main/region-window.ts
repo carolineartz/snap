@@ -198,6 +198,11 @@ export function completeRegionSelection(
     if (other !== overlay && !other.win.isDestroyed()) other.win.close();
   }
   overlay.win.setIgnoreMouseEvents(true);
+  // The picker held keyboard focus for the drag. Hand it back so typing
+  // goes to the app being recorded: on macOS setFocusable(false) only
+  // keeps the frame from taking focus again, and blur() gives it up.
+  overlay.win.setFocusable(false);
+  overlay.win.blur();
 
   const { display } = overlay;
   const selection: RegionSelection = {

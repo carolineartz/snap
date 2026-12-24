@@ -196,7 +196,12 @@ export function nextVideoParams(
       VIDEO_LONG_SIDE_FLOOR,
       longSideFor(width, source) * 0.8,
     );
-    width = Math.min(width, widthForLongSide(nextLong, source));
+    // Just above the floor, rounding to an even width can land on the same
+    // width again (214 of a 1000×3000 source is 642 tall); that is as small
+    // as it gets.
+    const nextWidth = widthForLongSide(nextLong, source);
+    if (nextWidth >= width) break;
+    width = nextWidth;
   }
   if (bpp() < VIDEO_MIN_BPP && fps > VIDEO_FPS_FLOOR) fps = VIDEO_FPS_FLOOR;
 

@@ -151,6 +151,17 @@ describe('normalizeSettings', () => {
     expect(settings.shortcuts.timedCapture).toBeNull();
     expect(settings.showClicksInRecordings).toBe(true);
   });
+
+  it('leaves a new action unbound when its default chord is already saved', () => {
+    const settings = normalizeSettings({
+      // The recorder writes the same chord in another order.
+      shortcuts: { capture: 'Alt+Shift+Command+5' },
+    });
+    expect(settings.shortcuts.capture).toBe('Alt+Shift+Command+5');
+    expect(settings.shortcuts.recordVideo).toBeNull();
+    expect(settings.shortcuts.recordGif).toBe('CommandOrControl+Alt+Shift+6');
+    expect(validateShortcuts(settings.shortcuts)).toEqual({});
+  });
 });
 
 describe('mergeSettings', () => {
