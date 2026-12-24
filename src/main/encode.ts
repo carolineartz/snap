@@ -130,29 +130,42 @@ export async function extractFrame(
   ]);
 }
 
-function gifFilter({ fps, width }: GifParams): string {
-  // stats_mode=diff builds the palette from what moves, so animated UI
-  // keeps its colors; ordered (bayer) dithering is stable from frame to
-  // frame, which keeps the diff rectangles small.
-  return (
-    `fps=${fps},scale=${width}:-2:flags=lanczos,split[a][b];` +
-    '[a]palettegen=stats_mode=diff[p];' +
-    '[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle'
-  );
-}
-
 async function encodeGifAttempt(
   tools: FfmpegTools,
   input: string,
   output: string,
-  params: GifParams,
+  { fps, width }: GifParams,
+  workDir: string,
 ): Promise<void> {
+  // Two passes over the input. In a single split graph, every scaled frame
+  // waits in memory until palettegen has seen the last one, which is tens
+  // of GB for a long recording.
+  const palette = path.join(workDir, 'palette.png');
+  const frames = `fps=${fps},scale=${width}:-2:flags=lanczos`;
+
+  // stats_mode=diff builds the palette from what moves, so animated UI
+  // keeps its colors; ordered (bayer) dithering is stable from frame to
+  // frame, which keeps the diff rectangles small.
   await runFfmpeg(tools, [
     '-i',
     input,
     '-an',
     '-vf',
-    gifFilter(params),
+    `${frames},palettegen=stats_mode=diff`,
+    '-frames:v',
+    '1',
+    '-update',
+    '1',
+    palette,
+  ]);
+  await runFfmpeg(tools, [
+    '-i',
+    input,
+    '-i',
+    palette,
+    '-an',
+    '-lavfi',
+    `[0:v]${frames}[v];[v][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`,
     '-loop',
     '0',
     output,
@@ -320,7 +333,8 @@ export async function encodeGif(
     targetBytes,
     initialGifParams(source, pointWidth),
     (current, bytes) => nextGifParams(current, bytes, targetBytes, source),
-    (file, params) => encodeGifAttempt(tools, input, file, params),
+    (file, params, workDir) =>
+      encodeGifAttempt(tools, input, file, params, workDir),
     (p) => `${p.width}px ${p.fps}fps`,
   );
   return withOutputSize(tools, output, result);
