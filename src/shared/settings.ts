@@ -79,11 +79,22 @@ export function normalizeSettings(input: unknown): Settings {
   const rawShortcuts = (source.shortcuts ?? {}) as Record<string, unknown>;
 
   const shortcuts = { ...DEFAULT_SETTINGS.shortcuts };
+  const defaulted: ShortcutAction[] = [];
+  const savedChords = new Set<string>();
   for (const action of SHORTCUT_ACTIONS) {
     const value = rawShortcuts[action];
     if (value === null) shortcuts[action] = null;
     else if (typeof value === 'string' && value.trim()) {
       shortcuts[action] = value.trim();
+      savedChords.add(formatAccelerator(value));
+    } else defaulted.push(action);
+  }
+  // An action added since the file was saved gets its default chord, unless
+  // the user already bound that chord to something else: a duplicate would
+  // make every later settings change fail validation.
+  for (const action of defaulted) {
+    if (savedChords.has(formatAccelerator(shortcuts[action]))) {
+      shortcuts[action] = null;
     }
   }
 

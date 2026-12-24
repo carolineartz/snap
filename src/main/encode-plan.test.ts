@@ -160,6 +160,18 @@ describe('nextVideoParams', () => {
     expect(next?.width).toBeGreaterThanOrEqual(640);
   });
 
+  it('stops shrinking when rounding keeps a tall area just over the floor', () => {
+    const source = { width: 1000, height: 3000, duration: 600, fps: 30 };
+    const next = nextVideoParams(
+      { fps: 30, width: 640, crf: 26 },
+      60 * MB,
+      9.5 * MB,
+      source,
+    );
+    // 214 × 3 = 642, over the 640 floor, but 640 / 3 rounds back to 214.
+    expect(next).toEqual({ fps: 15, width: 214, bitrateKbps: 116 });
+  });
+
   it('scales a previous bitrate by how far over it landed', () => {
     const next = nextVideoParams(
       { fps: 30, width: 1280, bitrateKbps: 1000 },
