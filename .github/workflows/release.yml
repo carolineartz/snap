@@ -31,15 +31,15 @@ jobs:
           node-version: 22
           cache: pnpm
       - name: Version
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           version=$(jq -r .version package.json)
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::tag $GITHUB_REF_NAME does not match package.json's version $version"
             exit 1
           fi
-          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha 2>/dev/null || true)
+          # Empty when the tag doesn't exist. An annotated tag's commit is on the last (^{}) line.
+          refs=$(git ls-remote --tags origin "refs/tags/v$version" "refs/tags/v$version^{}")
+          tagged=$(printf '%s\n' "$refs" | tail -n 1 | cut -f1)
           if [ -n "$tagged" ] && [ "$tagged" != "$GITHUB_SHA" ]; then
             echo "::error::v$version already tags $tagged; bump package.json's version to release $GITHUB_SHA"
             exit 1
